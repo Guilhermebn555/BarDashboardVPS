@@ -10,16 +10,8 @@ import { Badge } from '@/components/ui/badge'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Textarea } from '@/components/ui/textarea'
-
-const normalizeText = (text) => {
-  if (!text) return ''
-  return text
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[-]/g, ' ')
-    .replace(/[^\w\s]/g, '')
-}
+import { formatQuantidadeItem, normalizeText } from '@/lib/formatters'
+import { subtotalDoItem, totalDaMesa, valorEmCentavos } from '@/lib/mesa-itens'
 
 export function NewPurchaseDialog({ clienteId, produtos, onSuccess, setConfirmExit }) {
   const [open, setOpen] = useState(false)
@@ -27,7 +19,7 @@ export function NewPurchaseDialog({ clienteId, produtos, onSuccess, setConfirmEx
   const [produtoOpen, setProdutoOpen] = useState(false)
   const [produtoSelecionado, setProdutoSelecionado] = useState(null)
   const [quantidade, setQuantidade] = useState('1')
-  const [modoPersonalizado, setModoPersonalizado] = useState(false)
+  const [modo, setModo] = useState('cadastrado')
   const [produtoPersonalizado, setProdutoPersonalizado] = useState({ nome: '', preco: '' })
   const [observacoesCompra, setObservacoesCompra] = useState('')
   const [descontoValor, setDescontoValor] = useState('')
@@ -35,6 +27,20 @@ export function NewPurchaseDialog({ clienteId, produtos, onSuccess, setConfirmEx
   const [loading, setLoading] = useState(false)
 
   const formatCurrency = (val) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val)
+  const porPeso = modo === 'quilo'
+  const modoPersonalizado = modo === 'personalizado'
+  const produtosDisponiveis = produtos.filter(produto => Boolean(produto.isKg) === porPeso)
+  const peso = Number(quantidade)
+  const subtotalPeso = porPeso && produtoSelecionado ? Number(produtoSelecionado.preco) * peso : 0
+  const pesoValido = peso > 0 && Number.isFinite(subtotalPeso) && subtotalPeso > 0
+
+  const mudarModo = (novoModo) => {
+    if (novoModo === modo) return
+    setModo(novoModo)
+    setProdutoSelecionado(null)
+    setProdutoOpen(false)
+    setQuantidade(novoModo === 'quilo' ? '' : '1')
+  }
 
   const handleAdicionarItem = () => {
     if (modoPersonalizado) {
@@ -48,9 +54,21 @@ export function NewPurchaseDialog({ clienteId, produtos, onSuccess, setConfirmEx
       }
       setItensCompra([...itensCompra, novoItem])
       setProdutoPersonalizado({ nome: '', preco: '' })
-      setModoPersonalizado(false)
+      setModo('cadastrado')
+    } else if (porPeso) {
+      if (!produtoSelecionado?.isKg || !pesoValido) return
+
+      const novoItem = {
+        id: Date.now().toString(),
+        nome: produtoSelecionado.nome,
+        preco: subtotalPeso,
+        quantidade: peso,
+        isKg: true
+      }
+      setItensCompra([...itensCompra, novoItem])
+      setProdutoSelecionado(null)
     } else {
-      if (!produtoSelecionado || !quantidade || parseInt(quantidade) <= 0) return
+      if (!produtoSelecionado || produtoSelecionado.isKg || !quantidade || parseInt(quantidade) <= 0) return
       
       let precoFinal = parseFloat(produtoSelecionado.preco)
       let nomeFinal = produtoSelecionado.nome
@@ -71,7 +89,7 @@ export function NewPurchaseDialog({ clienteId, produtos, onSuccess, setConfirmEx
       setItensCompra([...itensCompra, novoItem])
       setProdutoSelecionado(null)
     }
-    setQuantidade('1')
+    setQuantidade(porPeso ? '' : '1')
   }
 
   const useConfirmExit = () => {
@@ -83,7 +101,7 @@ export function NewPurchaseDialog({ clienteId, produtos, onSuccess, setConfirmEx
   }
 
   const calcularTotalBruto = () => {
-    return itensCompra.reduce((total, item) => total + (item.preco * item.quantidade), 0)
+    return totalDaMesa(itensCompra)
   }
 
   const handleFinalizarCompra = async () => {
@@ -92,8 +110,8 @@ export function NewPurchaseDialog({ clienteId, produtos, onSuccess, setConfirmEx
     try {
       const totalBruto = calcularTotalBruto()
       const desconto = descontoValor ? parseFloat(descontoValor) : 0
-      const totalFinal = Math.max(0, totalBruto - desconto)
-      const descricao = itensCompra.map(i => `${i.quantidade}x ${i.nome}`).join(', ')
+      const totalFinal = Math.max(0, valorEmCentavos(totalBruto - desconto) / 100)
+      const descricao = itensCompra.map(item => `${formatQuantidadeItem(item)} ${item.nome}`).join(', ')
       
       const res = await fetch('/api/transacoes', {
         method: 'POST',
@@ -144,18 +162,25 @@ export function NewPurchaseDialog({ clienteId, produtos, onSuccess, setConfirmEx
           <DialogTitle>Registrar Compra (Fiado)</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
-              variant={!modoPersonalizado ? 'default' : 'outline'}
+              variant={modo === 'cadastrado' ? 'default' : 'outline'}
               size="sm"
-              onClick={() => setModoPersonalizado(false)}
+              onClick={() => mudarModo('cadastrado')}
             >
               Produto Cadastrado
             </Button>
             <Button
+              variant={porPeso ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => mudarModo('quilo')}
+            >
+              Por Peso
+            </Button>
+            <Button
               variant={modoPersonalizado ? 'default' : 'outline'}
               size="sm"
-              onClick={() => setModoPersonalizado(true)}
+              onClick={() => mudarModo('personalizado')}
             >
               Produto Personalizado
             </Button>
@@ -163,7 +188,7 @@ export function NewPurchaseDialog({ clienteId, produtos, onSuccess, setConfirmEx
 
           {!modoPersonalizado ? (
             <div>
-              <Label>Produto</Label>
+              <Label>{porPeso ? 'Produto (kg)' : 'Produto'}</Label>
               <Popover open={produtoOpen} onOpenChange={setProdutoOpen} modal={true}>
                 <PopoverTrigger asChild>
                   <Button variant="outline" role="combobox" className="w-full justify-between">
@@ -182,7 +207,7 @@ export function NewPurchaseDialog({ clienteId, produtos, onSuccess, setConfirmEx
                     <CommandList className="max-h-64 overflow-y-auto overflow-x-hidden">
                       <CommandEmpty>Nenhum produto encontrado.</CommandEmpty>
                       <CommandGroup>
-                        {produtos.map((produto) => (
+                        {produtosDisponiveis.map((produto) => (
                           <CommandItem
                             key={produto.id}
                             value={produto.nome}
@@ -195,8 +220,8 @@ export function NewPurchaseDialog({ clienteId, produtos, onSuccess, setConfirmEx
                             <div className="flex-1">
                               <span>{produto.nome}</span>
                               <div className="flex items-center gap-2">
-                                <span className="text-muted-foreground">{formatCurrency(produto.preco)}</span>
-                                {produto.valor_taxa > 0 && (
+                                <span className="text-muted-foreground">{formatCurrency(produto.preco)}{porPeso ? ' /kg' : ''}</span>
+                                {!porPeso && produto.valor_taxa > 0 && (
                                   <Badge variant="secondary" className="text-xs text-amber-600 bg-amber-100 dark:bg-amber-900 dark:text-amber-200">
                                     + {formatCurrency(produto.valor_taxa)} taxa
                                   </Badge>
@@ -210,7 +235,7 @@ export function NewPurchaseDialog({ clienteId, produtos, onSuccess, setConfirmEx
                   </Command>
                 </PopoverContent>
               </Popover>
-              {produtoSelecionado && (
+              {produtoSelecionado && !porPeso && (
                 <div className="mt-2 p-2 bg-blue-50 dark:bg-blue-900/20 rounded text-sm text-blue-700 dark:text-blue-300">
                   Preço Base: {formatCurrency(produtoSelecionado.preco)}
                   {produtoSelecionado.valor_taxa > 0 && (
@@ -236,12 +261,21 @@ export function NewPurchaseDialog({ clienteId, produtos, onSuccess, setConfirmEx
             </>
           )}
 
-          <div>
-            <Label>Quantidade</Label>
-            <Input type="number" min="1" value={quantidade} onChange={(e) => setQuantidade(e.target.value)} />
-          </div>
+          {(!porPeso || produtoSelecionado) && (
+            <div>
+              <Label htmlFor="quantidade-compra">{porPeso ? 'Peso Total (kg)' : 'Quantidade'}</Label>
+              <Input id="quantidade-compra" type="number" min={porPeso ? '0' : '1'} step={porPeso ? '0.001' : '1'} placeholder={porPeso ? '0,000' : undefined} value={quantidade} onChange={(e) => setQuantidade(e.target.value)} />
+            </div>
+          )}
 
-          <Button onClick={handleAdicionarItem} variant="outline" className="w-full">
+          {porPeso && pesoValido && (
+            <div className="flex justify-between gap-2 text-sm">
+              <span className="text-muted-foreground">Subtotal do item</span>
+              <strong>{formatCurrency(subtotalPeso)}</strong>
+            </div>
+          )}
+
+          <Button onClick={handleAdicionarItem} variant="outline" className="w-full" disabled={porPeso && !pesoValido}>
             <Plus className="w-4 h-4 mr-2" /> Adicionar Item
           </Button>
 
@@ -251,11 +285,13 @@ export function NewPurchaseDialog({ clienteId, produtos, onSuccess, setConfirmEx
               {itensCompra.map((item) => (
                 <div key={item.id} className="flex justify-between items-center p-2 bg-gray-50 dark:bg-gray-800 rounded">
                   <div>
-                    <p className="font-medium"><span className="text-blue-600 font-bold">{item.quantidade}x</span> {item.nome}</p>
-                    <p className="text-sm text-muted-foreground">{formatCurrency(item.preco)} cada</p>
+                    <p className="font-medium"><span className="text-blue-600 font-bold">{formatQuantidadeItem(item)}</span> {item.nome}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {item.isKg ? `${formatCurrency(item.preco / item.quantidade)} /kg` : `${formatCurrency(item.preco)} cada`}
+                    </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="font-bold">{formatCurrency(item.preco * item.quantidade)}</span>
+                    <span className="font-bold">{formatCurrency(subtotalDoItem(item))}</span>
                     <Button variant="ghost" size="sm" onClick={() => handleRemoverItem(item.id)}><Trash2 className="w-4 h-4 text-red-500" /></Button>
                   </div>
                 </div>

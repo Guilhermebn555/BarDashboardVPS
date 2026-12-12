@@ -35,11 +35,20 @@ export async function GET(request, { params }) {
 
     if (transError) throw transError
 
-    const saldo = await calculateBalance(id)
+    const [saldoAtual, { data: saldosCompras, error: erroCompras }] = await Promise.all([
+      supabase.rpc('saldo_fiado_centavos', { p_cliente_id: id }),
+      supabase.rpc('saldos_compras_fiado', { p_cliente_id: id })
+    ])
+    if (saldoAtual.error && saldoAtual.error.code !== 'PGRST202') throw saldoAtual.error
+    const saldo = saldoAtual.error ? await calculateBalance(id) : Number(saldoAtual.data) / 100
+    if (erroCompras && erroCompras.code !== 'PGRST202') {
+      console.error('Erro ao buscar saldos das compras:', erroCompras)
+    }
 
     return NextResponse.json({
       cliente: { ...cliente, saldo },
-      transacoes
+      transacoes,
+      saldosCompras
     })
   } catch (error) {
     return NextResponse.json({ error: sanitizeError(error) }, { status: 500 })

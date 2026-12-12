@@ -20,6 +20,7 @@ export default function ClientePage() {
 
   const [cliente, setCliente] = useState(null)
   const [transacoes, setTransacoes] = useState([])
+  const [saldosCompras, setSaldosCompras] = useState(null)
   const [produtos, setProdutos] = useState([])
   const [loading, setLoading] = useState(true)
   const [confirmExit, setConfirmExit] = useState(false)
@@ -39,6 +40,7 @@ export default function ClientePage() {
       const data = await res.json()
       setCliente(data.cliente)
       setTransacoes(data.transacoes || [])
+      setSaldosCompras(data.saldosCompras ?? null)
     } catch (error) {
       console.error('Error loading client:', error)
     } finally {
@@ -146,7 +148,7 @@ export default function ClientePage() {
 
       <main className="container mx-auto px-4 py-6 sm:py-8">
         <h3 className="text-lg sm:text-xl font-semibold mb-4">Histórico de Transações</h3>
-        <TransactionList transacoes={transacoes} />
+        <TransactionList transacoes={transacoes} saldosCompras={saldosCompras} clienteId={clienteId} onUpdate={loadCliente} />
       </main>
     </div>
   )

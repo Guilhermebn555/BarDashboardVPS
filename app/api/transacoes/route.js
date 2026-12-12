@@ -18,6 +18,9 @@ export async function POST(request) {
     }
 
     const validData = validationResult.data
+    if (validData.tipo === 'abate' && (validData.dados?.compra_id != null || validData.dados?.pagamento_id != null)) {
+      return NextResponse.json({ error: 'Confirme o pagamento pela compra.' }, { status: 400 })
+    }
 
     const { data, error } = await supabase
       .from('transacoes')

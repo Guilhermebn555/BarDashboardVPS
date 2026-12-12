@@ -114,7 +114,7 @@ export function FinalizeDialog({ mesa, clientes, total, setMesaFocadaId, loadMes
           <CheckCircle2 className="mr-3 w-6 h-6" /> Finalizar Conta
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[600px] w-full max-h-[95vh] p-0 overflow-hidden bg-slate-50 dark:bg-slate-950 border-none shadow-2xl flex flex-col">
+      <DialogContent className="sm:max-w-[600px] w-full max-h-[95dvh] p-0 overflow-hidden bg-slate-50 dark:bg-slate-950 border-none shadow-2xl flex flex-col">
         
         <div className={`p-6 shrink-0 transition-colors duration-300 ${
             tipoPagamento === 'vista' ? 'bg-emerald-600' : 'bg-amber-500'
@@ -134,7 +134,7 @@ export function FinalizeDialog({ mesa, clientes, total, setMesaFocadaId, loadMes
             </DialogHeader>
         </div>
 
-        <div className="p-6 space-y-6 flex-1 overflow-y-auto">
+        <div className="p-6 space-y-6 min-h-0 flex-1 overflow-y-auto">
 
             <div className="flex flex-col items-center justify-center p-6 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
                 <span className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Total a Receber</span>

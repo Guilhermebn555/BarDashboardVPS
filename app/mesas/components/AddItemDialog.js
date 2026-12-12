@@ -109,7 +109,7 @@ export function AddItemDialog({ mesa, produtos, onAddItem }) {
         </Button>
       </DialogTrigger>
       
-      <DialogContent className="sm:max-w-[600px] p-0 gap-0 overflow-hidden bg-slate-50 dark:bg-slate-950">
+      <DialogContent className="sm:max-w-[600px] max-h-[95dvh] p-0 gap-0 overflow-y-auto bg-slate-50 dark:bg-slate-950">
         <DialogHeader className="p-6 pb-2">
           <DialogTitle className="flex items-center gap-2 text-xl">
             <div className="bg-blue-100 dark:bg-blue-900/30 p-2 rounded-lg">

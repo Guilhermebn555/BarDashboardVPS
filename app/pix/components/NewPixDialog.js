@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { Plus, Check } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { Plus, Check, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
@@ -24,6 +24,8 @@ export function NewPixDialog({ produtos, onSuccess }) {
   const [open, setOpen] = useState(false)
   const [nomeCliente, setNomeCliente] = useState('')
   const [itensCompra, setItensCompra] = useState([])
+  const [loading, setLoading] = useState(false)
+  const salvando = useRef(false)
   
   const [produtoOpen, setProdutoOpen] = useState(false)
   const [produtoSelecionado, setProdutoSelecionado] = useState(null)
@@ -69,10 +71,15 @@ export function NewPixDialog({ produtos, onSuccess }) {
   }
 
   const handleFinalizarCompra = async () => {
+    if (salvando.current) return
+
     if (itensCompra.length === 0 || !nomeCliente.trim()) {
       alert('Preencha o nome do cliente e adicione itens')
       return
     }
+
+    salvando.current = true
+    setLoading(true)
 
     try {
       const total = calcularTotal()
@@ -96,11 +103,14 @@ export function NewPixDialog({ produtos, onSuccess }) {
       }
     } catch (error) {
       console.error('Error creating compra:', error)
+    } finally {
+      salvando.current = false
+      setLoading(false)
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(value) => { if (!salvando.current) setOpen(value) }}>
       <DialogTrigger asChild>
         <Button size="sm" className="w-full sm:w-auto">
           <Plus className="w-4 h-4 mr-2" />
@@ -274,9 +284,15 @@ export function NewPixDialog({ produtos, onSuccess }) {
           <Button
             onClick={handleFinalizarCompra}
             className="w-full"
-            disabled={itensCompra.length === 0 || !nomeCliente.trim()}
+            disabled={loading || itensCompra.length === 0 || !nomeCliente.trim()}
+            aria-busy={loading}
           >
-            Finalizar Compra
+            {loading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                Processando...
+              </>
+            ) : 'Finalizar Compra'}
           </Button>
         </div>
       </DialogContent>

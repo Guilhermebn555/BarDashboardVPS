@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { Coffee, DollarSign, Package, ArrowLeft, ArrowLeftRight, Mic } from 'lucide-react'
+import { Coffee, DollarSign, Package, ArrowLeft, ArrowLeftRight, Mic, ListChecks } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { ThemeToggle } from '@/components/theme-toggle'

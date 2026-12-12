@@ -108,7 +108,7 @@ export function MesaWorkspace({
         </div>
       </div>
 
-      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
+      <div className="min-h-0 flex-1 flex flex-col lg:flex-row overflow-hidden">
         
         <div className="flex-1 flex flex-col min-h-0 min-w-0 bg-white dark:bg-slate-950/50 order-1 lg:order-1">
           <MesaObservacoes observacoesIniciais={mesa.observacoes} onSave={handleSaveObs} />
@@ -120,7 +120,7 @@ export function MesaWorkspace({
             <span>Subtotal</span>
           </div>
 
-          <ScrollArea className="flex-1">
+          <ScrollArea className="min-h-0 flex-1">
             <div className="p-2 md:p-4 pb-20 lg:pb-4">
               {mesa.itens.length === 0 ? (
                 <div className="h-[40vh] flex flex-col items-center justify-center text-slate-400 space-y-4 opacity-50">
@@ -255,7 +255,7 @@ export function MesaWorkspace({
           </ScrollArea>
         </div>
 
-        <div className="w-full lg:w-[400px] bg-slate-50 dark:bg-slate-900 border-t lg:border-t-0 lg:border-l flex flex-col shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] lg:shadow-xl z-20 shrink-0">
+        <div className="w-full lg:w-[400px] bg-slate-50 dark:bg-slate-900 border-t lg:border-t-0 lg:border-l flex flex-col shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] lg:shadow-xl z-20 shrink-0 min-h-0 max-h-[60%] lg:max-h-none overflow-y-auto">
           
           <div className="p-4 lg:p-6 bg-white dark:bg-black lg:m-6 rounded-none lg:rounded-2xl border-b lg:border border-slate-200 dark:border-slate-800 shadow-sm">
             <div className="flex justify-between items-center lg:block">
@@ -299,12 +299,12 @@ export function MesaWorkspace({
               </div>
             </fieldset>
             
-            <div className='hidden lg:grid grid-cols-1'>
+            <div className="grid grid-cols-1">
               <LogsDialog mesa={mesa} />
             </div>
           </div>
 
-          <div className="p-4 lg:p-6 bg-white dark:bg-slate-950 border-t mt-auto safe-area-bottom">
+          <div className="p-4 lg:p-6 bg-white dark:bg-slate-950 border-t mt-auto safe-area-bottom sticky bottom-0 z-10 shrink-0">
             <fieldset disabled={salvandoQuantidades}>
               <div className="flex gap-2 lg:block lg:space-y-4">
                  <div className="hidden lg:block">
